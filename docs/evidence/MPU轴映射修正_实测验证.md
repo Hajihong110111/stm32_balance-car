@@ -7,7 +7,7 @@
 
 用户换装硬件后，板子水平放置时角度显示 ≈98° 并误判 FALLEN（状态 2）。D6 老硬件数据为 AZ≈18215（Z 朝上）、AX≈1157；新硬件诊断模式实测 AX≈16473（X 朝上）、AZ≈−2385——确认芯片绕 Y 轴旋转 90°（Z→X、X→−Z、Y→Y）。原代码 `atan2f(ax, az)` 假设 Z 朝上，把重力当倾斜，故算出 98°。
 
-## 二、修正内容（commit 7f91076）
+## 二、修正内容
 
 - `Config/config.h`：新增 `MPU_AXIS_LAYOUT`（默认 1=新布局），诊断宏 `MPU_AXIS_DIAG_MODE` 改回 0
 - `BSP/telemetry.c`：按宏分支传参——新布局 `Attitude_Update(&attitude, az, ax, gy, dt)`（轴交换）
