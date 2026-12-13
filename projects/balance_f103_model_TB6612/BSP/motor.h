@@ -13,7 +13,7 @@
 // 选择当前使用的驱动型号，默认 TB6612（开发期手上只有 TB6612FNG 开发板）。
 // 切换时不必改源码，在编译选项里加 -DMOTOR_DRIVER_SELECT=MOTOR_DRIVER_DRV8701 即可。
 //
-// 【引脚说明 · 回应 qoder 审计 P0-3】
+// 【引脚说明】
 // CubeMX 的 .ioc 只配置了 PA0/PA1(PWM) 与 PA4/PA5(方向)，那是最终 DRV8701 的引脚。
 // 开发期 TB6612 额外需要 PB5(IN2_L)、PB14(IN2_R)、PB15(STBY) 三个脚，
 // 这三个脚在 .ioc 里没有定义，由 motor_tb6612.c 的 Init() 用 HAL GPIO 直接初始化。
