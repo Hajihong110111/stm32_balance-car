@@ -1,0 +1,477 @@
+// 9 磅中文点阵字库数据；OLED 通过 Unicode 码点索引，勿手工改动字形数据。
+/**
+  ******************************************************************************
+  * 简介：适用于pal库oled驱动的字体文件
+  *       该文件由bdf2c软件自动生成，工具获取方式 Bilibili关注"铁头山羊"
+  * 字体名称：-FreeType-STFangsong-Medium-R-Normal--12-90-100-100-P-92-ISO10646-1
+  * 字体字号：9磅
+  * 字符数量：27/24367
+  * 备注：123
+  ******************************************************************************
+*/
+
+#ifndef hwfs9_H_
+#define hwfs9_H_
+
+#include "oled_font.h"
+
+/* 字形数据 */
+static const uint8_t hwfs9_GlyphBitmap_4E2D[] = {0x10,0x10,0x10,0xFE,0x92,0x92,0xBC,0xD0,0x10,0x10,0x10,0x10,}; // 中
+static const uint8_t hwfs9_GlyphBitmap_5012[] = {0x10,0x40,0x26,0x40,0x2C,0x40,0x6A,0xC0,0xAC,0xC0,0x24,0xC0,0x3C,0xC0,0x24,0x40,0x24,0x40,0x28,0x40,0x20,0x40,}; // 倒
+static const uint8_t hwfs9_GlyphBitmap_503E[] = {0x27,0x80,0x32,0x00,0x73,0xC0,0xBA,0x40,0x33,0x40,0x33,0x40,0x3B,0x40,0x22,0x00,0x22,0x40,0x24,0x00,}; // 倾
+static const uint8_t hwfs9_GlyphBitmap_51C6[] = {0x06,0x00,0x09,0x00,0x4F,0x00,0x3A,0x00,0x4B,0x00,0x4A,0x00,0xCB,0x00,0x0A,0x00,0x0B,0xC0,0x0C,0x00,0x08,0x00,}; // 准
+static const uint8_t hwfs9_GlyphBitmap_52A0[] = {0x10,0x00,0x10,0x00,0x10,0x00,0x3E,0x40,0x6B,0xC0,0x2A,0x40,0x2A,0x40,0x4A,0x80,0x4B,0x00,0x9A,0x00,0x80,0x00,}; // 加
+static const uint8_t hwfs9_GlyphBitmap_53F3[] = {0x04,0x00,0x04,0x00,0x08,0x40,0xFF,0x80,0x10,0x00,0x10,0x00,0x3F,0x00,0x51,0x00,0x91,0x00,0x13,0x00,0x1C,0x00,}; // 右
+static const uint8_t hwfs9_GlyphBitmap_5408[] = {0x04,0x00,0x04,0x00,0x0C,0x00,0x12,0x00,0x21,0x00,0x5C,0xC0,0x80,0x00,0x1F,0x00,0x12,0x00,0x12,0x00,0x1F,0x00,}; // 合
+static const uint8_t hwfs9_GlyphBitmap_5DE6[] = {0x04,0x00,0x04,0x00,0x08,0x00,0x07,0x80,0x38,0x00,0x10,0x00,0x13,0x80,0x2E,0x00,0x22,0x00,0x42,0x00,0xBF,0xE0,}; // 左
+static const uint8_t hwfs9_GlyphBitmap_5E38[] = {0x08,0x00,0x1A,0x00,0x5A,0x40,0x5F,0x80,0x62,0x00,0x9E,0x00,0x1C,0x00,0x2F,0x00,0x39,0x00,0x29,0x00,0x2B,0x00,0x08,0x00,}; // 常
+static const uint8_t hwfs9_GlyphBitmap_5E73[] = {0x00,0x80,0x3F,0x00,0x04,0x80,0x15,0x00,0x15,0x00,0x04,0x00,0xFF,0x80,0x04,0x00,0x04,0x00,0x04,0x00,0x04,0x00,0x04,0x00,}; // 平
+static const uint8_t hwfs9_GlyphBitmap_5F0F[] = {0x08,0x00,0x08,0x00,0x0B,0x00,0xFC,0x00,0x08,0x00,0x68,0x00,0x24,0x00,0x24,0x00,0x32,0x80,0xC2,0x80,0x01,0x80,}; // 式
+static const uint8_t hwfs9_GlyphBitmap_6001[] = {0x10,0x00,0x10,0x00,0x3F,0x00,0x68,0x00,0x24,0x00,0x42,0x00,0x81,0x80,0x10,0x00,0x81,0x00,0xA0,0x00,0x12,0x00,0x0E,0x00,}; // 态
+static const uint8_t hwfs9_GlyphBitmap_6545[] = {0x20,0x00,0x22,0x00,0x24,0x00,0x24,0x00,0xF7,0x00,0x29,0x00,0x36,0x00,0x52,0x00,0x52,0x00,0x75,0x00,0x48,0x80,}; // 故
+static const uint8_t hwfs9_GlyphBitmap_6807[] = {0x20,0x00,0x27,0x00,0x20,0x00,0xE0,0x40,0x2F,0x80,0x62,0x00,0xAA,0x80,0x32,0x40,0x22,0x00,0x26,0x00,0x22,0x00,}; // 标
+static const uint8_t hwfs9_GlyphBitmap_6821[] = {0x22,0x00,0x20,0x00,0x21,0xC0,0x36,0x00,0x64,0x80,0x38,0x00,0x69,0x00,0xA6,0x00,0x22,0x00,0x25,0x00,0x28,0x80,0x20,0x00,}; // 校
+static const uint8_t hwfs9_GlyphBitmap_6A21[] = {0x21,0x00,0x25,0x00,0x27,0xC0,0x25,0x00,0xEE,0x80,0x29,0x80,0x6E,0x80,0xAF,0x00,0x23,0xC0,0x25,0x00,0x25,0x00,0x28,0xC0,}; // 模
+static const uint8_t hwfs9_GlyphBitmap_6B62[] = {0x08,0x00,0x08,0x00,0x08,0x00,0x28,0x00,0x2E,0x00,0x28,0x00,0x28,0x00,0x28,0x00,0x28,0x00,0x3F,0xC0,0xC0,0x00,}; // 止
+static const uint8_t hwfs9_GlyphBitmap_6B63[] = {0x01,0x00,0x7F,0x80,0x08,0x00,0x08,0x00,0x28,0x00,0x2E,0x00,0x28,0x00,0x28,0x00,0x28,0x00,0xFF,0xC0,}; // 正
+static const uint8_t hwfs9_GlyphBitmap_72B6[] = {0x12,0x00,0x13,0x00,0x92,0x80,0x52,0x00,0x5F,0x80,0x12,0x00,0x75,0x00,0x95,0x00,0x14,0x80,0x18,0xC0,0x10,0x00,}; // 状
+static const uint8_t hwfs9_GlyphBitmap_76EE[] = {0xBC,0xC4,0x8C,0xF4,0x84,0xF4,0x84,0x84,0xFC,0x84,}; // 目
+static const uint8_t hwfs9_GlyphBitmap_878D[] = {0x0A,0x00,0x72,0x00,0x72,0x00,0x52,0x80,0x67,0x80,0xFE,0x80,0xAF,0x80,0xBE,0x00,0xAA,0x00,0xAF,0x00,0x80,0x00,}; // 融
+static const uint8_t hwfs9_GlyphBitmap_87BA[] = {0x4B,0x80,0x4F,0x00,0x4F,0x00,0xEB,0x00,0xEC,0x00,0xCE,0x00,0x4B,0x80,0x6E,0x80,0x8B,0x00,0x16,0x00,0x02,0x00,}; // 螺
+static const uint8_t hwfs9_GlyphBitmap_8861[] = {0x14,0x00,0x28,0x00,0x4E,0x00,0x2F,0x00,0x2F,0xC0,0x6E,0x40,0xAC,0x40,0x2E,0x40,0x24,0x40,0x28,0x40,0x20,0x40,0x20,0xC0,}; // 衡
+static const uint8_t hwfs9_GlyphBitmap_89D2[] = {0x10,0x12,0x2C,0x4B,0xBD,0x2B,0x2D,0x2F,0x49,0x49,0x89,0x01,}; // 角
+static const uint8_t hwfs9_GlyphBitmap_901F[] = {0x02,0x00,0x02,0x80,0x0F,0x80,0x0E,0x80,0xEB,0x80,0x4E,0x00,0x47,0x00,0x2A,0x80,0xE2,0x00,0x1E,0x00,0x01,0xC0,}; // 速
+static const uint8_t hwfs9_GlyphBitmap_9640[] = {0x04,0xE4,0xDF,0xD8,0xA8,0xAA,0xAC,0x88,0x89,0x8F,}; // 陀
+static const uint8_t hwfs9_GlyphBitmap_969C[] = {0x04,0x00,0xCB,0x00,0xCC,0x80,0xD3,0x00,0xAF,0x00,0xAF,0x00,0xCB,0x00,0x8C,0x00,0xB7,0x80,0x84,0x00,0x84,0x00,}; // 障
+
+/* 映射表 */
+static const uint32_t hwfs9_Map[] = {20013,20498,20542,20934,21152,21491,21512,24038,24120,24179,24335,24577,25925,26631,26657,27169,27490,27491,29366,30446,34701,34746,34913,35282,36895,38464,38556,};
+
+/* 字形 */
+static const Glyph_TypeDef hwfs9_Glyphs[] = {
+	// 中
+	{
+		.Name = "4E2D", 
+		.Encoding = 20013, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 7, 
+		.BBh = 12, 
+		.BBxoff0x = 3, 
+		.BByoff0y = -1, 
+		.nBytes = 12, 
+		.Bitmap = hwfs9_GlyphBitmap_4E2D, 
+	},
+	// 倒
+	{
+		.Name = "5012", 
+		.Encoding = 20498, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -1, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_5012, 
+	},
+	// 倾
+	{
+		.Name = "503E", 
+		.Encoding = 20542, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 10, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -1, 
+		.nBytes = 20, 
+		.Bitmap = hwfs9_GlyphBitmap_503E, 
+	},
+	// 准
+	{
+		.Name = "51C6", 
+		.Encoding = 20934, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -1, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_51C6, 
+	},
+	// 加
+	{
+		.Name = "52A0", 
+		.Encoding = 21152, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -2, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_52A0, 
+	},
+	// 右
+	{
+		.Name = "53F3", 
+		.Encoding = 21491, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -2, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_53F3, 
+	},
+	// 合
+	{
+		.Name = "5408", 
+		.Encoding = 21512, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -1, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_5408, 
+	},
+	// 左
+	{
+		.Name = "5DE6", 
+		.Encoding = 24038, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 11, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -3, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_5DE6, 
+	},
+	// 常
+	{
+		.Name = "5E38", 
+		.Encoding = 24120, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 12, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -1, 
+		.nBytes = 24, 
+		.Bitmap = hwfs9_GlyphBitmap_5E38, 
+	},
+	// 平
+	{
+		.Name = "5E73", 
+		.Encoding = 24179, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 9, 
+		.BBh = 12, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -4, 
+		.nBytes = 24, 
+		.Bitmap = hwfs9_GlyphBitmap_5E73, 
+	},
+	// 式
+	{
+		.Name = "5F0F", 
+		.Encoding = 24335, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 9, 
+		.BBh = 11, 
+		.BBxoff0x = 2, 
+		.BByoff0y = -1, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_5F0F, 
+	},
+	// 态
+	{
+		.Name = "6001", 
+		.Encoding = 24577, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 9, 
+		.BBh = 12, 
+		.BBxoff0x = 3, 
+		.BByoff0y = -1, 
+		.nBytes = 24, 
+		.Bitmap = hwfs9_GlyphBitmap_6001, 
+	},
+	// 故
+	{
+		.Name = "6545", 
+		.Encoding = 25925, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 9, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -2, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_6545, 
+	},
+	// 标
+	{
+		.Name = "6807", 
+		.Encoding = 26631, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -1, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_6807, 
+	},
+	// 校
+	{
+		.Name = "6821", 
+		.Encoding = 26657, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 12, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -1, 
+		.nBytes = 24, 
+		.Bitmap = hwfs9_GlyphBitmap_6821, 
+	},
+	// 模
+	{
+		.Name = "6A21", 
+		.Encoding = 27169, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 12, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -3, 
+		.nBytes = 24, 
+		.Bitmap = hwfs9_GlyphBitmap_6A21, 
+	},
+	// 止
+	{
+		.Name = "6B62", 
+		.Encoding = 27490, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 11, 
+		.BBxoff0x = 2, 
+		.BByoff0y = -2, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_6B62, 
+	},
+	// 正
+	{
+		.Name = "6B63", 
+		.Encoding = 27491, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 10, 
+		.BBxoff0x = 2, 
+		.BByoff0y = -2, 
+		.nBytes = 20, 
+		.Bitmap = hwfs9_GlyphBitmap_6B63, 
+	},
+	// 状
+	{
+		.Name = "72B6", 
+		.Encoding = 29366, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -2, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_72B6, 
+	},
+	// 目
+	{
+		.Name = "76EE", 
+		.Encoding = 30446, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 6, 
+		.BBh = 10, 
+		.BBxoff0x = 4, 
+		.BByoff0y = 0, 
+		.nBytes = 10, 
+		.Bitmap = hwfs9_GlyphBitmap_76EE, 
+	},
+	// 融
+	{
+		.Name = "878D", 
+		.Encoding = 34701, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 9, 
+		.BBh = 11, 
+		.BBxoff0x = 2, 
+		.BByoff0y = -1, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_878D, 
+	},
+	// 螺
+	{
+		.Name = "87BA", 
+		.Encoding = 34746, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 9, 
+		.BBh = 11, 
+		.BBxoff0x = 2, 
+		.BByoff0y = -1, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_87BA, 
+	},
+	// 衡
+	{
+		.Name = "8861", 
+		.Encoding = 34913, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 12, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -1, 
+		.nBytes = 24, 
+		.Bitmap = hwfs9_GlyphBitmap_8861, 
+	},
+	// 角
+	{
+		.Name = "89D2", 
+		.Encoding = 35282, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 8, 
+		.BBh = 12, 
+		.BBxoff0x = 2, 
+		.BByoff0y = -2, 
+		.nBytes = 12, 
+		.Bitmap = hwfs9_GlyphBitmap_89D2, 
+	},
+	// 速
+	{
+		.Name = "901F", 
+		.Encoding = 36895, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 10, 
+		.BBh = 11, 
+		.BBxoff0x = 1, 
+		.BByoff0y = -1, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_901F, 
+	},
+	// 陀
+	{
+		.Name = "9640", 
+		.Encoding = 38464, 
+		.Swx0 = 960, 
+		.Swy0 = 0, 
+		.Dwx0 = 12, 
+		.Dwy0 = 0, 
+		.BBw = 8, 
+		.BBh = 10, 
+		.BBxoff0x = 2, 
+		.BByoff0y = -1, 
+		.nBytes = 10, 
+		.Bitmap = hwfs9_GlyphBitmap_9640, 
+	},
+	// 障
+	{
+		.Name = "969C", 
+		.Encoding = 38556, 
+		.Swx0 = 1040, 
+		.Swy0 = 0, 
+		.Dwx0 = 13, 
+		.Dwy0 = 0, 
+		.BBw = 9, 
+		.BBh = 11, 
+		.BBxoff0x = 2, 
+		.BByoff0y = -2, 
+		.nBytes = 22, 
+		.Bitmap = hwfs9_GlyphBitmap_969C, 
+	},
+};
+
+/* 字体文件 */
+const Font_TypeDef hwfs9 =
+{
+	.SpecVersion = "2.1",
+	.FontName = "-FreeType-STFangsong-Medium-R-Normal--12-90-100-100-P-92-ISO10646-1",
+	.MetricsSet = 0,
+	.FontSize = 9,
+	.Xres = 100,
+	.Yres = 100,
+	.FBBx = 14,
+	.FBBy = 17,
+	.FBBXoff = -1,
+	.FBBYoff = -5,
+	.nChars = 27,
+	.Map = hwfs9_Map,
+	.Glyphs = hwfs9_Glyphs,
+};
+
+#endif

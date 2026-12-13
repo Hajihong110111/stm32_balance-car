@@ -1,0 +1,23 @@
+# Build products
+build/
+cmake-build-*/
+*.elf
+*.hex
+*.bin
+*.map
+*.o
+*.d
+*.exe
+
+# Local editor state
+.vscode/
+.settings/
+.clangd
+.mxproject
+**/.cache/
+
+# Caches
+tmp/
+*.bak*
+*.tmp
+*.orig
