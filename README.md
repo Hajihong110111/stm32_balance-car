@@ -71,6 +71,3 @@ cmake --build build/Debug
 # 产物：build/Debug/balance_f103_model.elf
 ```
 
-## 开发计划
-
-见 `嵌软开发日程_手把手.md`。
