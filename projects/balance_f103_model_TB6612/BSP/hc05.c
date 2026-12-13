@@ -133,7 +133,6 @@ static char *HC05_SkipSpaces(char *text)
     return text;
 }
 
-#if !MOTOR_DEBUG_MODE
 static uint8_t HC05_ParseGainValue(char **cursor, float *value)
 {
     char *end;
@@ -213,88 +212,13 @@ static void HC05_SendPidGains(char command, uint8_t loop)
                    kd100 / 100L, kd100 % 100L);
     HC05_SendString(response);
 }
-#endif
-
-#if MOTOR_DEBUG_MODE
-static uint8_t HC05_ProcessMotorCommand(char *line)
-{
-    char command = line[0];
-    char *cursor = line + 1;
-    char *end;
-    float parsed_duty;
-    int16_t duty;
-
-    if ((command >= 'a') && (command <= 'z'))
-    {
-        command = (char)(command - 'a' + 'A');
-    }
-    switch (command)
-    {
-        case '0':
-            if (*cursor != '\0')
-            {
-                HC05_SendString("ERR command\r\n");
-                return 1U;
-            }
-            Motor_SetBoth(0, 0);
-            HC05_SendString("OK stop\r\n");
-            return 1U;
-        case 'D':
-        case 'L':
-        case 'R':
-            break;
-        default:
-            return 0U;
-    }
-
-    if ((*cursor != ' ') && (*cursor != '\t'))
-    {
-        HC05_SendString("ERR duty\r\n");
-        return 1U;
-    }
-    cursor = HC05_SkipSpaces(cursor);
-    errno = 0;
-    parsed_duty = strtof(cursor, &end);
-    if ((end == cursor) || (errno == ERANGE) ||
-        !(parsed_duty >= -500.0f && parsed_duty <= 500.0f) ||
-        (parsed_duty != (float)(int16_t)parsed_duty))
-    {
-        HC05_SendString("ERR duty\r\n");
-        return 1U;
-    }
-    cursor = HC05_SkipSpaces(end);
-    if (*cursor != '\0')
-    {
-        HC05_SendString("ERR duty\r\n");
-        return 1U;
-    }
-
-    duty = (int16_t)parsed_duty;
-    if (command == 'D')
-    {
-        Motor_SetBoth(duty, duty);
-    }
-    else if (command == 'L')
-    {
-        Motor_SetBoth(duty, 0);
-    }
-    else
-    {
-        Motor_SetBoth(0, duty);
-    }
-    HC05_SendString("OK\r\n");
-    return 1U;
-}
-#endif
 
 static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
 {
-#if !MOTOR_DEBUG_MODE
     uint8_t loop;
     float kp;
     float ki;
     float kd;
-#endif
     char *start = HC05_SkipSpaces(line);
     size_t length = strlen(start);
 
@@ -308,14 +232,6 @@ static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
         return;
     }
 
-#if MOTOR_DEBUG_MODE
-    if (HC05_ProcessMotorCommand(start) == 0U)
-    {
-        HC05_SendString("ERR command\r\n");
-    }
-    (void)result;
-    return;
-#else
     if (length == 1U)
     {
         switch (start[0])
@@ -379,7 +295,6 @@ static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
     {
         HC05_SendString("ERR command\r\n");
     }
-#endif
 }
 
 HC05_CommandResult HC05_ProcessCommands(void)

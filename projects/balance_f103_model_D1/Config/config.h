@@ -13,15 +13,14 @@
 
 // 编码器校准模式：默认关闭（11/29 校准完成），仅在调试时临时开启
 #define ENCODER_CALIBRATION_MODE 0U
-#define MOTOR_DEBUG_MODE 1U          // 电机调试模式已开启：蓝牙 D/L/R/0 在线调占空比，实测完改回 0U
 #define MPU_AXIS_LAYOUT 1U         // MPU6050 轴布局：0=旧布局（Z朝上），1=新布局（X朝上）
 #define MPU_AXIS_DIAG_MODE 0U      // MPU6050 轴诊断模式：1=输出六轴原始值，0=正常遥测
 #define CAL_DUTY 300                // 校准占空比，允许范围 0~500；开启校准模式时生效
 #define CAL_SIDE 0U                 // 0=双轮，1=左轮，2=右轮
 
-// 电机运行模式互斥，避免多个模式同时控制电机或遥测。
-#if (MOTOR_DEBUG_MODE + ENCODER_CALIBRATION_MODE + MPU_AXIS_DIAG_MODE) > 1U
-#error "MOTOR_DEBUG_MODE, ENCODER_CALIBRATION_MODE and MPU_AXIS_DIAG_MODE are mutually exclusive"
+// 校准与诊断模式互斥，避免多个模式同时控制电机或遥测。
+#if (ENCODER_CALIBRATION_MODE + MPU_AXIS_DIAG_MODE) > 1U
+#error "ENCODER_CALIBRATION_MODE and MPU_AXIS_DIAG_MODE are mutually exclusive"
 #endif
 
 // 仅在开启校准模式时校验参数合法性

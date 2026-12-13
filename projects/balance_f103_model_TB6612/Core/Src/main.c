@@ -34,7 +34,7 @@
 #include "system_mode.h" // 管理 OLED/MPU6050 初始化及正常模式的显示、蓝牙上报
 #include "hc05.h"
 #include "flash_store.h"
-#if ENCODER_CALIBRATION_MODE || MOTOR_DEBUG_MODE
+#if ENCODER_CALIBRATION_MODE
 #include "oled.h"
 #endif
 
@@ -95,35 +95,12 @@ static void Scheduler_Run(uint32_t now); // 按注册顺序调用已到期的任
 static void Heartbeat_Task(void); // 周期翻转 LED，指示主循环仍在运行
 static void Mode_Task(void); // 按配置执行校准提示或正常模式监测
 
-#if MOTOR_DEBUG_MODE
-static int16_t MotorDebug_RpmToChannel(float rpm);
-static void MotorDebug_TelemetryTask(void);
-#define TELEMETRY_TASK_CALLBACK MotorDebug_TelemetryTask
-#else
 #define TELEMETRY_TASK_CALLBACK Telemetry_Task
-#endif
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-#if MOTOR_DEBUG_MODE
-static int16_t MotorDebug_RpmToChannel(float rpm)
-{
-  float scaled = rpm * 10.0f;
-  if (scaled > VOFA_RPM_CHANNEL_LIMIT) { scaled = VOFA_RPM_CHANNEL_LIMIT; }
-  if (scaled < -VOFA_RPM_CHANNEL_LIMIT) { scaled = -VOFA_RPM_CHANNEL_LIMIT; }
-  return (int16_t)(scaled >= 0.0f ? scaled + 0.5f : scaled - 0.5f);
-}
-
-static void MotorDebug_TelemetryTask(void)
-{
-  int16_t channels[8] = {0};
-  channels[0] = MotorDebug_RpmToChannel(Encoder_GetRpmLeft());
-  channels[1] = MotorDebug_RpmToChannel(Encoder_GetRpmRight());
-  (void)Protocol_SendChannels(channels, 8U);
-}
-#endif
 
 // printf 通过 USART2 输出；有限超时避免串口故障长期阻塞主循环。
 int __io_putchar(int ch)
@@ -169,10 +146,7 @@ static void Heartbeat_Task(void)
 
 static void Mode_Task(void)
 {
-#if MOTOR_DEBUG_MODE
-  OLED_SetSystemStatus("DBG");
-  OLED_Task();
-#elif ENCODER_CALIBRATION_MODE
+#if ENCODER_CALIBRATION_MODE
   // 校准期间只显示模式提示，避免正常监测流程干扰电机与编码器校准。
   OLED_SetSystemStatus("CAL mode");
   OLED_Task();
@@ -221,12 +195,8 @@ int main(void)
   /* USER CODE BEGIN 2 */
   printf("hello\r\n"); // 通过 USART2 输出启动信息，便于确认 printf 重定向有效
   Protocol_Init(); // 允许后续通过 USART2 发送 VOFA+ 数据帧
-#if MOTOR_DEBUG_MODE
-  OLED_Init();
-#else
-  SystemMode_Init(); // 初始化 OLED 并检测 MPU6050；正常模式任务负责显示和蓝牙上报
+SystemMode_Init(); // 初始化 OLED 并检测 MPU6050；正常模式任务负责显示和蓝牙上报
   Telemetry_Init(); // 清零遥测缓存与姿态融合状态，避免旧数据进入上报
-#endif
   if (Encoder_Init() != HAL_OK) // TIM3/TIM4 分别采集左右轮编码器
   {
     Error_Handler();
@@ -240,13 +210,7 @@ int main(void)
   }
 
   Motor_Init();
-#if MOTOR_DEBUG_MODE
-  Motor_SetBoth(0, 0); // 调试模式上电保持停止，收到蓝牙命令后才驱动电机
-  if (HC05_StartReceive() != HAL_OK)
-  {
-    Error_Handler();
-  }
-#elif ENCODER_CALIBRATION_MODE
+#if ENCODER_CALIBRATION_MODE
 #if CAL_SIDE == 1U
   Motor_SetBoth(CAL_DUTY, 0);
 #elif CAL_SIDE == 2U
@@ -276,9 +240,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-#if MOTOR_DEBUG_MODE
-    (void)HC05_ProcessCommands();
-#elif !ENCODER_CALIBRATION_MODE
+#if !ENCODER_CALIBRATION_MODE
     HC05_CommandResult command_result = HC05_ProcessCommands();
     if (g_flash_save_req != 0U)
     {
