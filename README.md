@@ -11,7 +11,7 @@
 - 姿态采集：MPU6050（I²C，上电零偏标定）+ 互补滤波解算倾角
 - 运动控制：直立环 PD + 速度环 PI 串级，5ms 控制周期
 - 测速：霍尔编码器四倍频，PPR=1560
-- 调试接口：VOFA+ 波形输出（USART2）、HC05 蓝牙参数在线修改与保存（USART1）
+- 调试接口：HC05 蓝牙命令（起停、在线调参、Flash 保存、静止重校、满速测试）；VOFA+ 波形输出（USART2，D1 工程）
 - 人机界面：OLED 中文仪表盘，一页显示倾角、轮速、PWM 与状态
 - 保护：倾角超限保护、上电默认停止、参数掉电不丢失
 
@@ -32,17 +32,19 @@
 ## 软件结构
 
 ```
-projects/balance_f103_model_D1/
-├── BSP/           # 外设驱动：电机、编码器、MPU6050、OLED、蓝牙、Flash 存储、遥测
-├── Control/       # 控制算法：PID、姿态解算、平衡控制
-├── App/           # 通信协议
-├── Config/        # 周期与功能宏配置
-├── Core/          # CubeMX 生成的 HAL 初始化（用户代码在 USER CODE 区）
-├── Drivers/       # STM32 HAL 库
-└── cmake/         # 工具链配置
+projects/
+├── balance_f103_model_TB6612/   # TB6612FNG 驱动版本（实车最终使用）
+│   ├── BSP/           # 外设驱动：电机、编码器、MPU6050、OLED、蓝牙、Flash 存储、遥测
+│   ├── Control/       # 控制算法：PID、姿态解算、平衡控制
+│   ├── App/           # 通信协议
+│   ├── Config/        # 周期与功能宏配置
+│   ├── Core/          # CubeMX 生成的 HAL 初始化（用户代码在 USER CODE 区）
+│   ├── Drivers/       # STM32 HAL 库
+│   └── cmake/         # 工具链配置
+└── balance_f103_model_D1/       # DRV8701E 驱动版本（保留工程，支持 VOFA+ 波形）
 ```
 
-另附 `projects/balance_f103_model_TB6612/`：使用 TB6612 驱动的独立工程副本。
+两个工程共用同一套控制与应用层结构；实车最终使用 `balance_f103_model_TB6612`。
 
 ## 实测数据
 
@@ -65,9 +67,11 @@ projects/balance_f103_model_D1/
 环境：STM32CubeCLT（含 CMake、Ninja、arm-none-eabi-gcc）+ VS Code + ST-Link。
 
 ```bash
-cd projects/balance_f103_model_D1
+cd projects/balance_f103_model_TB6612
 cmake --preset Debug
 cmake --build build/Debug
 # 产物：build/Debug/balance_f103_model.elf
 ```
+
+`balance_f103_model_D1` 使用同样的构建命令。
 

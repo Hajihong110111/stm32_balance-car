@@ -102,11 +102,10 @@ static void Mode_Task(void); // 按配置执行校准提示或正常模式监测
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-// printf 通过 USART2 输出；有限超时避免串口故障长期阻塞主循环。
+// PA2/PA3 已由 TB6612 占用，printf 不再通过失效的 USART2 输出。
 int __io_putchar(int ch)
 {
-  uint8_t data = (uint8_t)ch;
-  HAL_UART_Transmit(&huart2, &data, 1, 10U); // 10 ms 超时限制单次输出的阻塞时间
+  (void)ch;
   return ch;
 }
 
@@ -142,6 +141,17 @@ static void Scheduler_Run(uint32_t now)
 static void Heartbeat_Task(void)
 {
   HAL_GPIO_TogglePin(GPIOB, LED_heart_Pin);
+}
+
+static void Control_Task(void)
+{
+#if !ENCODER_CALIBRATION_MODE
+  Balance_CheckTimeout();
+#endif
+  Telemetry_SampleAttitude();
+#if !ENCODER_CALIBRATION_MODE
+  Balance_Task();
+#endif
 }
 
 static void Mode_Task(void)
@@ -193,9 +203,9 @@ int main(void)
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-  printf("hello\r\n"); // 通过 USART2 输出启动信息，便于确认 printf 重定向有效
-  Protocol_Init(); // 允许后续通过 USART2 发送 VOFA+ 数据帧
-SystemMode_Init(); // 初始化 OLED 并检测 MPU6050；正常模式任务负责显示和蓝牙上报
+  printf("hello\r\n"); // USART2 已占用，当前为无害空操作
+  Protocol_Init(); // 调试口已被电机占用；保留协议初始化与发送代码
+  SystemMode_Init(); // 初始化 OLED 并检测 MPU6050；正常模式任务负责显示和蓝牙上报
   Telemetry_Init(); // 清零遥测缓存与姿态融合状态，避免旧数据进入上报
   if (Encoder_Init() != HAL_OK) // TIM3/TIM4 分别采集左右轮编码器
   {
@@ -203,8 +213,9 @@ SystemMode_Init(); // 初始化 OLED 并检测 MPU6050；正常模式任务负�
   }
   // 注册心跳、系统模式显示与统一遥测任务；周期由 config.h 配置。
   if ((Scheduler_Register(TASK_HEARTBEAT_MS, Heartbeat_Task) == 0U) ||
-      (Scheduler_Register(TASK_OLED_MS, Mode_Task) == 0U) ||
-      (Scheduler_Register(TASK_SPEED_MS, TELEMETRY_TASK_CALLBACK) == 0U))
+      (Scheduler_Register(TASK_SPEED_MS, TELEMETRY_TASK_CALLBACK) == 0U) ||
+      (Scheduler_Register(TASK_CTRL_MS, Control_Task) == 0U) ||
+      (Scheduler_Register(TASK_OLED_MS, Mode_Task) == 0U))
   {
     Error_Handler();
   }
@@ -225,10 +236,6 @@ SystemMode_Init(); // 初始化 OLED 并检测 MPU6050；正常模式任务负�
   {
     Error_Handler();
   }
-  if (Scheduler_Register(TASK_CTRL_MS, Balance_Task) == 0U)
-  {
-    Error_Handler();
-  }
 #endif
 
   /* USER CODE END 2 */
@@ -241,6 +248,7 @@ SystemMode_Init(); // 初始化 OLED 并检测 MPU6050；正常模式任务负�
 
     /* USER CODE BEGIN 3 */
 #if !ENCODER_CALIBRATION_MODE
+    Balance_CheckTimeout();
     HC05_CommandResult command_result = HC05_ProcessCommands();
     if (g_flash_save_req != 0U)
     {

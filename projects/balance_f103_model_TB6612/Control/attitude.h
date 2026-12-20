@@ -15,6 +15,8 @@ typedef struct
     float acc_angle;    // 最近一次加速度倾角，单位：度
     float gyro_angle;   // 陀螺积分角，单位：度
     float fused_angle;  // 互补滤波角，单位：度
+    float rate_dps;
+    uint8_t initialized;
     float gyro_bias;    // 额外陀螺零偏，单位：°/s；驱动层已先扣除静态零偏
 } Attitude_TypeDef;
 

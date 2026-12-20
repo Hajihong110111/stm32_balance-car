@@ -7,7 +7,8 @@
 
 #define PROTOCOL_MAX_CHANNELS 8U  // 与当前遥测 8 通道帧匹配
 
-extern UART_HandleTypeDef huart2;   // VOFA+ 上位机接在 USART2（printf 调试也走这里）
+// USART2 的 PA2/PA3 已改作 TB6612 的 AIN2/BIN2；调试口已被电机占用。
+extern UART_HandleTypeDef huart2;
 
 static uint8_t protocol_initialized;   // 模块初始化标志
 static uint32_t protocol_tx_error_count;  // 模块生命周期内的发送失败诊断计数

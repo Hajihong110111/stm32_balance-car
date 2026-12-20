@@ -18,6 +18,7 @@ typedef struct
     float speed_ki;       // 速度环积分增益
     float speed_kd;       // 速度环微分增益
     uint32_t checksum;    // 覆盖前序字段的校验和
+    float trim_deg;       // v2 only
 } FlashStorePidParams;
 
 // 主循环轮询的保存请求；中断上下文只置位，不直接擦写 Flash。

@@ -350,7 +350,6 @@ static const uint16_t cn_state_label[] = {CN_ZHUANG, CN_TAI, 0U};
 static const uint16_t cn_balancing[] = {CN_PING, CN_PING_HENG, 0U};
 static const uint16_t cn_stopped[] = {CN_TING, 0U};
 static const uint16_t cn_fallen[] = {CN_QING, CN_DAO, 0U};
-static const uint16_t cn_mpu_ok[] = {CN_ZHENG, CN_CHANG, 0U};
 static const uint16_t cn_mpu_error[] = {CN_GU, CN_ZHANG, 0U};
 
 static void OLED_DrawAsciiCharAt(uint16_t x, uint16_t top, char ch)
@@ -441,6 +440,7 @@ static void OLED_FormatAngle1(char *out, size_t capacity, float angle)
                        (angle * 10.0f - 0.5f));
     sign = (tenths < 0) ? '-' : '+';
     magnitude = (uint32_t)((tenths < 0) ? -tenths : tenths);
+    if (magnitude > 9999U) magnitude = 9999U;
     (void)snprintf(out, capacity, "%c%lu.%lu", sign,
                    (unsigned long)(magnitude / 10U),
                    (unsigned long)(magnitude % 10U));
@@ -477,11 +477,10 @@ static void OLED_DashboardDrawLine(uint8_t row, const char *fused_text,
                                    const char *left_rpm_text,
                                    const char *right_rpm_text,
                                    const char *pwm_text,
-                                   BalanceState state, uint8_t mpu_valid)
+                                   BalanceState state, const char *mpu_text)
 {
     uint16_t x = 0U;
     uint16_t line_top = (uint16_t)row * dashboard_line_height;
-    const uint16_t *mpu_text = (mpu_valid != 0U) ? cn_mpu_ok : cn_mpu_error;
 
     OLED_ClearRect(0U, line_top, OLED_WIDTH, dashboard_line_height);
     switch (row) {
@@ -513,7 +512,7 @@ static void OLED_DashboardDrawLine(uint8_t row, const char *fused_text,
             OLED_DrawAsciiTextAtLine(&x, line_top, " PWM");
             OLED_DrawAsciiTextAtLine(&x, line_top, pwm_text);
             OLED_DrawAsciiTextAtLine(&x, line_top, " MPU");
-            OLED_DrawCNTextAtLine(&x, line_top, mpu_text);
+            OLED_DrawAsciiTextAtLine(&x, line_top, mpu_text);
         } else {
             OLED_DrawCNTextAtLine(&x, line_top, cn_state_label);
             OLED_DrawCNTextAtLine(&x, line_top, OLED_GetStateText(state));
@@ -523,7 +522,7 @@ static void OLED_DashboardDrawLine(uint8_t row, const char *fused_text,
         break;
     case 4U:
         OLED_DrawAsciiTextAtLine(&x, line_top, "MPU");
-        OLED_DrawCNTextAtLine(&x, line_top, mpu_text);
+        OLED_DrawAsciiTextAtLine(&x, line_top, mpu_text);
         break;
     default:
         break;
@@ -537,6 +536,7 @@ void OLED_Dashboard(void)
     float gyro_angle = 0.0f;
     float fused_angle = 0.0f;
     uint8_t mpu_valid = Telemetry_IsAttitudeValid();
+    const char *mpu_text = Telemetry_MpuStatus();
     char angle_text[8];
     char acc_text[8];
     char gyro_text[8];
@@ -558,11 +558,11 @@ void OLED_Dashboard(void)
     Telemetry_GetAttitudeAngles(&acc_angle, &gyro_angle, &fused_angle);
 
     if (mpu_valid != 0U) {
-        OLED_FormatAngle1(angle_text, sizeof(angle_text), fused_angle);
-        OLED_FormatAngle1(acc_text, sizeof(acc_text), acc_angle);
-        OLED_FormatAngle1(gyro_text, sizeof(gyro_text), gyro_angle);
+        OLED_FormatAngle1(angle_text, sizeof(angle_text), fused_angle - Balance_GetTrim());
+        OLED_FormatAngle1(acc_text, sizeof(acc_text), acc_angle - Balance_GetTrim());
+        OLED_FormatAngle1(gyro_text, sizeof(gyro_text), gyro_angle - Balance_GetTrim());
         OLED_FormatAngle1(target_text, sizeof(target_text),
-                          Balance_GetTargetAngle());
+                          Balance_GetTargetAngle() - Balance_GetTrim());
     } else {
         (void)strncpy(angle_text, "--.-", sizeof(angle_text));
         (void)strncpy(acc_text, "--.-", sizeof(acc_text));
@@ -579,17 +579,16 @@ void OLED_Dashboard(void)
                    gyro_text, target_text);
     (void)snprintf(values[2], sizeof(values[2]), "%s/%s",
                    left_rpm_text, right_rpm_text);
-    (void)snprintf(values[3], sizeof(values[3]), "%u/%d/%u",
-                   (unsigned int)state, (int)pwm, (unsigned int)mpu_valid);
-    (void)snprintf(values[4], sizeof(values[4]), "%u",
-                   (unsigned int)mpu_valid);
+    (void)snprintf(values[3], sizeof(values[3]), "%u/%d/%s",
+                   (unsigned int)state, (int)pwm, mpu_text);
+    (void)snprintf(values[4], sizeof(values[4]), "%s", mpu_text);
 
     OLED_BeginBatch();
     for (uint8_t row = 0U; row < dashboard_row_count; row++) {
         if (strcmp(dashboard_values[row], values[row]) != 0) {
             OLED_DashboardDrawLine(row, angle_text, acc_text, gyro_text,
                                    target_text, left_rpm_text, right_rpm_text,
-                                   pwm_text, state, mpu_valid);
+                                   pwm_text, state, mpu_text);
             (void)strncpy(dashboard_values[row], values[row],
                           sizeof(dashboard_values[row]) - 1U);
             dashboard_values[row][sizeof(dashboard_values[row]) - 1U] = '\0';

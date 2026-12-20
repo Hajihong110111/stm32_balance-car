@@ -11,7 +11,9 @@
 #define TASK_SPEED_MS 20U        // 编码器测速、姿态更新及 VOFA+ 发送间隔
 #define ENCODER_TASK_DT_S ((float)TASK_SPEED_MS / 1000.0f)   // 测速采样周期（秒），用于 rpm 换算
 
-// 编码器校准模式：默认关闭（11/29 校准完成），仅在调试时临时开启
+// 编码器校准 / 驱动板测试模式：开启后上电即以 CAL_DUTY 固定占空比驱动电机，
+// 主循环不注册 Balance_Task，电机输出保持不被改写。
+// 默认关闭；仅调试或测板时临时开启。
 #define ENCODER_CALIBRATION_MODE 0U
 #define MPU_AXIS_LAYOUT 1U         // MPU6050 轴布局：0=旧布局（Z朝上），1=新布局（X朝上）
 #define MPU_AXIS_DIAG_MODE 0U      // MPU6050 轴诊断模式：1=输出六轴原始值，0=正常遥测

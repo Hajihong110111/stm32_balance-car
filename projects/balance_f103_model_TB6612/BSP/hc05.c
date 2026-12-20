@@ -6,7 +6,7 @@
 #include "config.h"
 #include "flash_store.h"
 #include "mpu6050.h"
-#include "motor.h"
+#include "telemetry.h"
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -30,13 +30,42 @@ static volatile uint8_t rx_queue_overflow;
 static volatile uint8_t rx_rearm_error;
 static uint8_t rx_initialized;  // 防止接收重挂时清空已排队命令
 
+// 只有主循环修改队列指针，完成中断仅通知在途槽可以回收。
+static char tx[4][96];
+static uint8_t first, count, sending;
+static volatile uint8_t completed, stop_pending;
+static uint32_t tx_start;
+
 void HC05_SendString(const char *text)
 {
-    if (text == NULL) {   // 空指针直接返回，避免 strlen 异常
-        return;
+    if (!text || !*text || count==4 || strlen(text)>=sizeof tx[0]) return;
+    memcpy(tx[(first+count)%4],text,strlen(text)+1);
+    ++count;
+}
+
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *uart)
+{
+    if (uart==&huart1) completed = 1;
+}
+
+static void service_tx(void)
+{
+    if (!count) return;
+    if (sending) {
+        if (!completed) {
+            if (HAL_GetTick()-tx_start < 150U) return;
+            if (HAL_UART_AbortTransmit(&huart1)!=HAL_OK) return;
+        }
+        first = (first+1)%4;
+        count--;
+        sending = 0;
     }
-    // 通过 USART1 把整条字符串发出去，长度由 strlen 计算，超时 100 ms
-    HAL_UART_Transmit(&huart1, (uint8_t *)text, (uint16_t)strlen(text), 100U);
+    if (count) {
+        completed = 0;
+        tx_start = HAL_GetTick();
+        if (HAL_UART_Transmit_IT(&huart1,(uint8_t *)tx[first],strlen(tx[first]))==HAL_OK)
+            sending = 1;
+    }
 }
 
 HAL_StatusTypeDef HC05_StartReceive(void)
@@ -58,6 +87,10 @@ static void HC05_QueueReceivedLine(void)
 {
     uint8_t next_head = (uint8_t)((rx_queue_head + 1U) & HC05_RX_QUEUE_MASK);
 
+    if (rx_line_length==1 && (rx_line[0]=='S' || rx_line[0]=='s')) {
+        stop_pending = 1;
+        return;
+    }
     if (next_head == rx_queue_tail)
     {
         rx_queue_overflow = 1U;
@@ -92,7 +125,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     }
     else if (rx_discard_line == 0U)
     {
-        if (rx_line_length < (HC05_LINE_SIZE - 1U))
+        if (rx_byte && rx_line_length < (HC05_LINE_SIZE - 1U))
         {
             rx_line[rx_line_length++] = (char)rx_byte;
         }
@@ -157,17 +190,8 @@ static uint8_t HC05_ParseGainValue(char **cursor, float *value)
 static uint8_t HC05_ParseGainCommand(char *line, uint8_t *loop,
                                     float *kp, float *ki, float *kd)
 {
-    unsigned int parsed_loop;
-    int value_start = 0;
-    char *cursor;
-
-    if ((sscanf(line, "%u %n", &parsed_loop, &value_start) != 1) ||
-        (value_start == 0) || ((parsed_loop != 1U) && (parsed_loop != 2U)))
-    {
-        return 0U;
-    }
-
-    cursor = line + value_start;
+    if ((line[0]!='1' && line[0]!='2') || (line[1]!=' ' && line[1]!='\t')) return 0;
+    char *cursor = line+1;
     if ((HC05_ParseGainValue(&cursor, kp) == 0U) ||
         (HC05_ParseGainValue(&cursor, ki) == 0U) ||
         (HC05_ParseGainValue(&cursor, kd) == 0U))
@@ -181,7 +205,7 @@ static uint8_t HC05_ParseGainCommand(char *line, uint8_t *loop,
         return 0U;
     }
 
-    *loop = (uint8_t)parsed_loop;
+    *loop = (uint8_t)(line[0]-'0');
     return 1U;
 }
 
@@ -213,6 +237,12 @@ static void HC05_SendPidGains(char command, uint8_t loop)
     HC05_SendString(response);
 }
 
+static void FormatDegrees(char text[16], float angle)
+{
+    long value = HC05_GainToHundredths(angle < 0 ? -angle : angle);
+    snprintf(text, 16, "%s%ld.%02ld", angle < 0 ? "-" : "", value/100, value%100);
+}
+
 static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
 {
     uint8_t loop;
@@ -232,8 +262,44 @@ static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
         return;
     }
 
+    if (start[0] == 'A')
+    {
+        if (length > 1U) {
+            char *end;
+            errno = 0;
+            float value = strtof(start + 1, &end);
+            if ((start[1] != ' ' && start[1] != '\t') || *end || errno == ERANGE ||
+                !(value >= -START_ANGLE_DEG && value <= START_ANGLE_DEG)) {
+                HC05_SendString("ERR A -12..12\r\n");
+                return;
+            }
+            if (!Balance_SetTrim(value)) {
+                HC05_SendString("ERR stop first\r\n");
+                return;
+            }
+        }
+        char reply[80];
+        float trim = Balance_GetTrim();
+        float raw = Telemetry_GetFusedAngle();
+        char ref[16], measured[16], relative[16];
+        FormatDegrees(ref, trim);
+        if (Telemetry_IsAttitudeValid()) {
+            FormatDegrees(measured, raw);
+            FormatDegrees(relative, raw - trim);
+            snprintf(reply, sizeof reply, "A trim=%s raw=%s rel=%s deg\r\n",
+                     ref, measured, relative);
+        } else {
+            snprintf(reply, sizeof reply, "A trim=%s IMU invalid\r\n", ref);
+        }
+        HC05_SendString(reply);
+        return;
+    }
+
     if (length == 1U)
     {
+        // 回执队列已满时不执行新的电机启动请求，停机仍优先处理。
+        if (count == 4 && (strchr("BbT", start[0]) ||
+            (strchr("Mm", start[0]) && !Balance_IsMotorTest()))) return;
         switch (start[0])
         {
             case 'B':
@@ -246,10 +312,14 @@ static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
                 {
                     HC05_SendString("BAL locked\r\n");
                 }
+                else if (Balance_IsMotorTest() != 0U)
+                {
+                    HC05_SendString("ERR stop first\r\n");
+                }
                 else
                 {
                     Balance_SetEnable(1U);
-                    HC05_SendString("BAL start\r\n");
+                    HC05_SendString(g_balance_enable ? "BAL start\r\n" : "ERR not ready\r\n");
                 }
                 return;
             case 'S':
@@ -258,6 +328,43 @@ static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
                 Balance_Reset();
                 HC05_SendString("BAL stop\r\n");
                 return;
+            case 'T':
+                HC05_SendString(Balance_StartTrial() ? "PD trial\r\n" : "ERR not ready\r\n");
+                return;
+            case 'C':
+            case 'c':
+                if (Balance_GetState()!=BAL_STATE_IDLE || g_balance_enable || Balance_IsMotorTest()) {
+                    HC05_SendString("ERR stop first\r\n");
+                } else {
+                    // 也可从探测失败恢复，丢弃阻塞校准期间排队的启动请求。
+                    uint8_t ok = MPU6050_Prepare();
+                    Telemetry_Init();
+                    rx_queue_tail = rx_queue_head;
+                    HC05_SendString(ok ? "CAL ok\r\n" : "ERR cal fail\r\n");
+                }
+                return;
+            case 'M':
+            case 'm':
+                // 满速测试模式：两轮以 MOTOR_TEST_DUTY 固定正转，用于测驱动板/电机并看编码器转速
+                if (Balance_IsMotorTest() != 0U)
+                {
+                    Balance_SetMotorTest(0U);
+                    HC05_SendString("MOTOR test off\r\n");
+                }
+                else if ((Balance_GetState() != BAL_STATE_IDLE) ||
+                         (g_balance_enable != 0U))
+                {
+                    HC05_SendString("ERR stop first\r\n");
+                }
+                else
+                {
+                    char response[32];
+                    Balance_SetMotorTest(1U);
+                    (void)snprintf(response, sizeof(response),
+                                   "MOTOR test %d\r\n", (int)MOTOR_TEST_DUTY);
+                    HC05_SendString(response);
+                }
+                return;
             case 'P':
                 HC05_SendPidGains('P', 1U);
                 return;
@@ -265,7 +372,7 @@ static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
                 HC05_SendPidGains('I', 2U);
                 return;
             case 'W':
-                if (Balance_GetState() == BAL_STATE_BALANCING)
+                if (g_balance_enable || Balance_IsMotorTest() || Balance_GetState() == BAL_STATE_BALANCING)
                 {
                     Balance_SetEnable(0U);
                     Balance_Reset();
@@ -278,6 +385,7 @@ static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
                 Balance_SetEnable(0U);
                 Balance_Reset();
                 Balance_ResetPidGains();
+                Balance_SetTrim(BALANCE_TRIM_DEG);
                 g_flash_save_req = 1U;
                 *result = HC05_COMMAND_RESET_SAVE;
                 return;
@@ -286,6 +394,10 @@ static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
         }
     }
 
+    if (g_balance_enable || Balance_IsMotorTest()) {
+        HC05_SendString("ERR stop first\r\n");
+        return;
+    }
     if (HC05_ParseGainCommand(start, &loop, &kp, &ki, &kd) != 0U)
     {
         Balance_SetPidGains(loop, kp, ki, kd);
@@ -302,6 +414,15 @@ HC05_CommandResult HC05_ProcessCommands(void)
     char line[HC05_LINE_SIZE];
     HC05_CommandResult result = HC05_COMMAND_NONE;
 
+    if (stop_pending) {
+        Balance_SetEnable(0);
+        Balance_Reset();
+        rx_queue_tail = rx_queue_head;
+        stop_pending = 0;
+        count = sending;
+        HC05_SendString("BAL stop\r\n");
+    }
+    service_tx();
     if (rx_rearm_error != 0U)
     {
         rx_rearm_error = 0U;

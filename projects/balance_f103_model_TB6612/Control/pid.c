@@ -36,11 +36,19 @@ void PID_Reset(PID_TypeDef *pid)
     pid->integral = 0.0f;
     pid->prev_err = 0.0f;
     pid->prev_meas = 0.0f;
+    pid->requested = 0.0f;
+    pid->has_prev = 0;
     pid->d_filtered = 0.0f;
 }
 
 // 计算一次 PID 输出：setpoint 目标值、measure 测量值、dt 采样周期（秒）
 float PID_Calc(PID_TypeDef *pid, float setpoint, float measure, float dt)
+{
+    float rate = pid && pid->has_prev && dt > 0 ? (measure - pid->prev_meas) / dt : 0;
+    return PID_CalcRate(pid, setpoint, measure, rate, dt);
+}
+
+float PID_CalcRate(PID_TypeDef *pid, float setpoint, float measure, float rate, float dt)
 {
     float err;
     float abs_err;
@@ -75,7 +83,7 @@ float PID_Calc(PID_TypeDef *pid, float setpoint, float measure, float dt)
     }
 
     // 微分先行：用测量值变化率代替误差变化率，避免设定值突变时微分冲击
-    raw_d = -(measure - pid->prev_meas) / dt;
+    raw_d = -rate;
     // 微分低通系数裁剪到 0~1，防止参数误设导致滤波发散
     d_alpha = pid->d_alpha;
     if (d_alpha < 0.0f)
@@ -93,6 +101,7 @@ float PID_Calc(PID_TypeDef *pid, float setpoint, float measure, float dt)
              (pid->ki * pid->integral) +
              (pid->kd * pid->d_filtered);
     // 输出限幅到 [out_min, out_max]
+    pid->requested = output;
     if (output > pid->out_max)
     {
         output = pid->out_max;
@@ -105,5 +114,6 @@ float PID_Calc(PID_TypeDef *pid, float setpoint, float measure, float dt)
     // 保存历史供下一次微分使用
     pid->prev_err = err;
     pid->prev_meas = measure;
+    pid->has_prev = 1;
     return output;
 }

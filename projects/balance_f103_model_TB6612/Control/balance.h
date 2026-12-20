@@ -19,9 +19,15 @@ extern uint8_t g_balance_enable;
 
 // 初始化双环控制器并保持电机停止；在遥测和电机初始化后调用。
 void Balance_Init(void);
+float Balance_GetTrim(void);
+uint8_t Balance_SetTrim(float degrees);
 
 // 执行一次状态检查和控制更新；由主循环按 TASK_CTRL_MS 周期调度。
 void Balance_Task(void);
+
+// 在传感器读取前检查长间隔，T 只启动临时限时 PD 试验。
+void Balance_CheckTimeout(void);
+uint8_t Balance_StartTrial(void);
 
 // 设置显式启动请求，en 按零/非零解释。
 void Balance_SetEnable(uint8_t en);
@@ -31,6 +37,13 @@ void Balance_Reset(void);
 
 // 恢复直立环与速度环的默认 PID 增益。
 void Balance_ResetPidGains(void);
+
+// 蓝牙 M 满速测试模式：en 非零时 Balance_Task 固定输出 MOTOR_TEST_DUTY，不进入平衡控制；
+// 用于测驱动板/电机并观察编码器转速。Balance_Reset() 或 en=0 退出。
+void Balance_SetMotorTest(uint8_t en);
+
+// 返回当前是否处于满速测试模式（1=是）。
+uint8_t Balance_IsMotorTest(void);
 
 // 设置 loop=1 直立环或 loop=2 速度环的增益；超出合法范围时忽略。
 void Balance_SetPidGains(uint8_t loop, float kp, float ki, float kd);
@@ -44,7 +57,7 @@ BalanceState Balance_GetState(void);
 // 返回最近一次控制输出，范围 -1000..1000。
 int16_t Balance_GetPwm(void);
 
-// 返回速度环最近生成的目标倾角，单位：度。
+// 返回含机械平衡角和速度环修正的目标倾角，单位：度。
 float Balance_GetTargetAngle(void);
 
 #endif

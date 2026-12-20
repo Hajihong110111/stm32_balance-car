@@ -24,7 +24,12 @@ typedef struct
 
     float out_max;          // 输出上限
     float out_min;          // 输出下限
+    float requested;        // 本拍限幅前输出，用于诊断饱和
+    uint8_t has_prev;
 } PID_TypeDef;
+
+// 使用已扣偏、与角度同号的实测速率。首拍不丢弃陀螺输入。
+float PID_CalcRate(PID_TypeDef *pid, float target, float meas, float rate, float dt);
 
 // 设置增益、积分/微分参数和输出范围，并清除历史状态；pid 为 NULL 时不执行。
 void PID_Init(PID_TypeDef *pid,
