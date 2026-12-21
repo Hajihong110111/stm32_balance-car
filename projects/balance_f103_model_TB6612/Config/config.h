@@ -31,12 +31,18 @@
 // T 仅作架空方向检查。与满速 M 分开，不修改已加载的增益。
 #define BALANCE_TRIM_DEG (-4.25f)  // 2026-12-19 实测调参工作点（用户确认），前倾为正
 // 上电默认 PID（Flash 参数页有效时仍以参数页为准）
-#define BALANCE_DEFAULT_UPRIGHT_KP 60.0f
-#define BALANCE_DEFAULT_UPRIGHT_KI 0.0f
-#define BALANCE_DEFAULT_UPRIGHT_KD 2.7f
+#define BALANCE_DEFAULT_UPRIGHT_KP 54.0f
+#define BALANCE_DEFAULT_UPRIGHT_KI 2.0f
+#define BALANCE_DEFAULT_UPRIGHT_KD 2.8f
 #define BALANCE_DEFAULT_SPEED_KP 0.08f
-#define BALANCE_DEFAULT_SPEED_KI 0.01f
+#define BALANCE_DEFAULT_SPEED_KI 0.05f
 #define BALANCE_DEFAULT_SPEED_KD 0.0f
+#define REMOTE_TIMEOUT_MS 350U
+#define REMOTE_ARM_MS 5000U
+#define REMOTE_MAX_RPM 25
+#define REMOTE_TURN_PWM 80
+#define REMOTE_DEAD 8
+#define REMOTE_RANGE 90
 #define TRIAL_PWM_LIMIT 100
 #define TRIAL_TIMEOUT_MS 400U
 // 仅 T 架空试验。两轮采用相同的千分比限幅，分别判断起转。

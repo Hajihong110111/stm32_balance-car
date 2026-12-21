@@ -31,6 +31,10 @@ uint8_t Balance_StartTrial(void);
 
 // 设置显式启动请求，en 按零/非零解释。
 void Balance_SetEnable(uint8_t en);
+// 主循环调用。输入范围 ±90，开关断开时停机。
+void Balance_Remote(int forward, int turn, uint8_t on, uint8_t centered, uint32_t received);
+uint8_t Balance_TakeRemote(void);
+void Balance_ScopeFrame(uint8_t frame[20], uint32_t now);
 
 // 仅在未使能时将状态机复位到 IDLE；使能期间调用不改变状态。
 void Balance_Reset(void);

@@ -55,6 +55,11 @@ typedef struct {
     uint8_t add, stopped, paused, active;
 } PairAssist;
 static PairAssist assist;
+static struct {
+    uint32_t stamp;
+    int speed, turn, speed_cmd, turn_cmd;
+    uint8_t armed, driving, neutral_required;
+} remote;
 
 // Only add torque to a persistent low command after two stationary samples.
 // A stalled wheel gets one bounded ramp, never a repeating kick.
@@ -130,6 +135,8 @@ static int16_t Balance_ClampPwm(float output)
 
 static void Balance_Stop(void)
 {
+    remote.armed = remote.driving = remote.neutral_required = 0;
+    remote.speed = remote.turn = remote.speed_cmd = remote.turn_cmd = 0;
     trial = 0;
     balance_pwm = 0;
     target_angle = balance_trim;
@@ -307,6 +314,96 @@ static int16_t Trial_WheelPwm(WheelStart *wheel, int16_t pwm, float rpm,
     return (int16_t)(sign * magnitude);
 }
 
+static int StickScale(int v, int limit)
+{
+    if (v < -REMOTE_DEAD) return (v + REMOTE_DEAD) * limit / (REMOTE_RANGE - REMOTE_DEAD);
+    if (v > REMOTE_DEAD) return (v - REMOTE_DEAD) * limit / (REMOTE_RANGE - REMOTE_DEAD);
+    return 0;
+}
+
+static int Approach(int current, int target, int step)
+{
+    if (target > current + step) return current + step;
+    if (target < current - step) return current - step;
+    return target;
+}
+
+// B -> joystick. Never start the motor, change the setpoint or reset a PID here.
+uint8_t Balance_TakeRemote(void)
+{
+    if (!g_balance_enable || balance_state!=BAL_STATE_BALANCING || trial ||
+        motor_test_mode || !Telemetry_IsAttitudeValid() ||
+        remote.speed || remote.turn || remote.speed_cmd || remote.turn_cmd) return 0;
+    remote.driving=1;
+    remote.neutral_required=1;
+    remote.stamp=HAL_GetTick();
+    return 1;
+}
+
+static void scope16(uint8_t *out, int16_t value)
+{
+    out[0]=(uint8_t)value;
+    out[1]=(uint8_t)((uint16_t)value>>8);
+}
+
+// One main-loop snapshot. Units: centidegrees, 0.1 rpm, permille, 0.01 rpm*s.
+void Balance_ScopeFrame(uint8_t f[20], uint32_t now)
+{
+    uint8_t valid=Telemetry_IsAttitudeValid();
+    uint32_t age=now-remote.stamp;
+    uint8_t running=balance_state==BAL_STATE_BALANCING && trace_head;
+    unsigned i=(trace_head-1U)%96U;
+    float rpm=Telemetry_GetAverageRpm();
+    if(!isfinite(rpm))rpm=0;
+    f[0]=0xfa;
+    scope16(f+1,(int16_t)now);
+    scope16(f+3,valid?(int16_t)(Telemetry_GetFusedAngle()*100):0);
+    scope16(f+5,(int16_t)(target_angle*100));
+    scope16(f+7,(int16_t)(fmaxf(-3276,fminf(3276,rpm))*10));
+    scope16(f+9,running?wheel_trace[i].left_pwm:balance_pwm);
+    scope16(f+11,running?wheel_trace[i].right_pwm:balance_pwm);
+    scope16(f+13,(int16_t)(speed_pid.integral*100));
+    f[15]=(uint8_t)remote.speed_cmd;
+    f[16]=(uint8_t)remote.speed;
+    f[17]=!remote.driving?255:age>=1270?254:(uint8_t)(age/5);
+    f[18]=(uint8_t)balance_state | (remote.driving<<2) | (remote.neutral_required<<3)
+         | ((remote.driving && age>=REMOTE_TIMEOUT_MS)<<4) | (valid<<5) | (trial<<6) | (motor_test_mode<<7);
+    f[19]=0;
+    for(unsigned j=0;j<19;j++) f[19]^=f[j];
+}
+
+void Balance_Remote(int forward, int turn, uint8_t on, uint8_t centered, uint32_t received)
+{
+    uint32_t age = HAL_GetTick() - received;
+    if (!on) {
+        Balance_SetEnable(0);
+        Balance_Reset();
+        remote.armed = centered && age < REMOTE_TIMEOUT_MS;
+        remote.stamp = received;
+        return;
+    }
+    if (age >= REMOTE_TIMEOUT_MS || trial || motor_test_mode) return;
+    if (!remote.driving) {
+        uint8_t ready = remote.armed && received - remote.stamp <= REMOTE_ARM_MS;
+        remote.armed = 0; // An unsuccessful ON edge cannot start later.
+        if (!ready || !centered || balance_state != BAL_STATE_IDLE || g_balance_enable ||
+            !Telemetry_CanStart() || fabsf(Telemetry_GetFusedAngle()-balance_trim)>3.0f ||
+            fabsf(Telemetry_GetRpmLeft())>3 || fabsf(Telemetry_GetRpmRight())>3) return;
+        Balance_SetEnable(1);
+        if (!g_balance_enable) return;
+        remote.driving = 1;
+    }
+    // The app may send only when a widget changes. Idle silence with sticks
+    // already centered is OK, but never resume a timed-out movement on reconnect.
+    if (received - remote.stamp >= REMOTE_TIMEOUT_MS &&
+        (remote.speed_cmd || remote.turn_cmd)) remote.neutral_required = 1;
+    if (remote.neutral_required && !centered) return;
+    remote.neutral_required = 0;
+    remote.stamp = received;
+    remote.speed_cmd = StickScale(forward, REMOTE_MAX_RPM);
+    remote.turn_cmd = StickScale(turn, REMOTE_TURN_PWM);
+}
+
 void Balance_Task(void)
 {
     float angle = Telemetry_GetFusedAngle();
@@ -365,12 +462,18 @@ void Balance_Task(void)
         return;
     }
 
+    if (remote.driving && (remote.speed_cmd || remote.turn_cmd) &&
+        now - remote.stamp >= REMOTE_TIMEOUT_MS) {
+        remote.speed_cmd = remote.turn_cmd = 0;
+        remote.neutral_required = 1;
+    }
     if (!trial && (uint32_t)(now - speed_last_tick) >= TASK_SPEED_MS)
     {
         // Forward is positive after the right encoder mounting correction.
         float average_rpm = Telemetry_GetAverageRpm();
         float speed_dt = Balance_GetElapsedSeconds(now, &speed_last_tick);
-        target_angle = balance_trim + PID_Calc(&speed_pid, 0.0f, average_rpm, speed_dt);
+        remote.speed = Approach(remote.speed, remote.speed_cmd, remote.speed_cmd ? 2 : 4);
+        target_angle = balance_trim + PID_Calc(&speed_pid, remote.speed, average_rpm, speed_dt);
     }
 
     float rate = Telemetry_PitchRate();
@@ -393,6 +496,12 @@ void Balance_Task(void)
         right_pwm = Trial_WheelPwm(&right_start, balance_pwm, right_rpm, fresh, now);
     } else {
         left_pwm = right_pwm = AssistPwm(balance_pwm, left_rpm, right_rpm, rate, fresh, now);
+        // Preserve common-mode balance torque even near the driver limits.
+        remote.turn = Approach(remote.turn, remote.turn_cmd, 5);
+        int room = 1000 - (left_pwm < 0 ? -left_pwm : left_pwm);
+        int diff = remote.turn > room ? room : remote.turn < -room ? -room : remote.turn;
+        left_pwm += diff;
+        right_pwm -= diff;
     }
     Motor_SetBoth(left_pwm, right_pwm);
     wheel_trace[trace_head % 96U] = (WheelSample){

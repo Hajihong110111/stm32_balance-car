@@ -39,6 +39,8 @@ add_executable(${CMAKE_PROJECT_NAME})
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
+# Keep control code debuggable and fit the application below the parameter page.
+target_compile_options(STM32_Drivers PRIVATE $<$<CONFIG:Debug>:-Os>)
 
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE

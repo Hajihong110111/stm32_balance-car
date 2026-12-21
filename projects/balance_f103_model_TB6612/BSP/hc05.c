@@ -32,14 +32,64 @@ static uint8_t rx_initialized;  // 防止接收重挂时清空已排队命令
 
 // 只有主循环修改队列指针，完成中断仅通知在途槽可以回收。
 static char tx[4][96];
+static uint8_t tx_len[4],scope_enabled;
+static uint32_t scope_lease,scope_last;
 static uint8_t first, count, sending;
 static volatile uint8_t completed, stop_pending;
 static uint32_t tx_start;
+
+// 37 App 默认控件顺序。按长度读取，轴值 90 (5A)、10、13 都是合法数据。
+typedef struct {
+    uint32_t received;
+    int8_t forward, turn;
+    uint8_t on, centered;
+} Stick;
+static volatile Stick latest;
+static volatile uint8_t stick_pending;
+static uint8_t packet[6], used;
+static uint32_t last_byte;
+static uint8_t binary_stream;
+
+static uint8_t StickByte(uint8_t byte)
+{
+    uint32_t now = HAL_GetTick();
+    if (now - last_byte > 40U) used = 0;
+    if (now - last_byte >= REMOTE_TIMEOUT_MS) binary_stream = 0;
+    if (byte == 0xA5) { // -91 在摇杆范围之外，丢字节时可直接重同步
+        used = 1;
+        binary_stream = 1;
+        last_byte = now;
+        rx_line_length = rx_discard_line = 0;
+        return 1;
+    }
+    // Do not interpret a damaged joystick packet as a text start/test command.
+    if (!used) return binary_stream && byte!='S' && byte!='s' && byte!='\r' && byte!='\n';
+    last_byte = now;
+    if (used <= sizeof packet) {
+        packet[used++ - 1] = byte;
+        return 1;
+    }
+    used = 0;
+    if (byte != 0x5A || packet[4] > 100 || packet[5] > 1) return 1;
+    uint8_t centered = 1;
+    for (unsigned i=0; i<4; i++) {
+        int axis = (int8_t)packet[i];
+        if (axis < -REMOTE_RANGE || axis > REMOTE_RANGE) return 1;
+        if (axis < -REMOTE_DEAD || axis > REMOTE_DEAD) centered = 0;
+    }
+    // A pending OFF cannot be overwritten by a later ON.
+    if (!stick_pending || latest.on || !packet[5]) {
+        latest = (Stick){now, -(int8_t)packet[1], (int8_t)packet[2], packet[5], centered};
+        stick_pending = 1;
+    }
+    return 1;
+}
 
 void HC05_SendString(const char *text)
 {
     if (!text || !*text || count==4 || strlen(text)>=sizeof tx[0]) return;
     memcpy(tx[(first+count)%4],text,strlen(text)+1);
+    tx_len[(first+count)%4]=(uint8_t)strlen(text);
     ++count;
 }
 
@@ -63,7 +113,7 @@ static void service_tx(void)
     if (count) {
         completed = 0;
         tx_start = HAL_GetTick();
-        if (HAL_UART_Transmit_IT(&huart1,(uint8_t *)tx[first],strlen(tx[first]))==HAL_OK)
+        if (HAL_UART_Transmit_IT(&huart1,(uint8_t *)tx[first],tx_len[first])==HAL_OK)
             sending = 1;
     }
 }
@@ -110,7 +160,10 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
         return;
     }
 
-    if ((rx_byte == '\r') || (rx_byte == '\n'))
+    if (StickByte(rx_byte)) {
+        // Binary bytes never enter the text command queue.
+    }
+    else if ((rx_byte == '\r') || (rx_byte == '\n'))
     {
         if (rx_discard_line != 0U)
         {
@@ -262,6 +315,15 @@ static void HC05_ProcessLine(char *line, HC05_CommandResult *result)
         return;
     }
 
+    if (!strcmp(start,"V2") || !strcmp(start,"V0")) {
+        scope_enabled=start[1]=='2';
+        scope_lease=HAL_GetTick();
+        return;
+    }
+    if (!strcmp(start,"J")) {
+        HC05_SendString(Balance_TakeRemote()?"RC READY\r\n":"ERR RC state\r\n");
+        return;
+    }
     if (start[0] == 'A')
     {
         if (length > 1U) {
@@ -414,6 +476,12 @@ HC05_CommandResult HC05_ProcessCommands(void)
     char line[HC05_LINE_SIZE];
     HC05_CommandResult result = HC05_COMMAND_NONE;
 
+    uint32_t mask = __get_PRIMASK();
+    __disable_irq();
+    uint8_t pending = stick_pending;
+    Stick stick = latest;
+    stick_pending = 0;
+    __set_PRIMASK(mask);
     if (stop_pending) {
         Balance_SetEnable(0);
         Balance_Reset();
@@ -421,6 +489,13 @@ HC05_CommandResult HC05_ProcessCommands(void)
         stop_pending = 0;
         count = sending;
         HC05_SendString("BAL stop\r\n");
+    } else if (pending) {
+        if(scope_enabled)scope_lease=stick.received;
+        uint8_t was_on = g_balance_enable;
+        if (!stick.on) rx_queue_tail = rx_queue_head;
+        Balance_Remote(stick.forward, stick.turn, stick.on, stick.centered, stick.received);
+        if (was_on != g_balance_enable)
+            HC05_SendString(g_balance_enable ? "RC ON\r\n" : "RC OFF\r\n");
     }
     service_tx();
     if (rx_rearm_error != 0U)
@@ -438,6 +513,17 @@ HC05_CommandResult HC05_ProcessCommands(void)
         HC05_ProcessLine(line, &result);
     }
 
+    // Send only when the text queue is empty. Never accumulate old telemetry.
+    if(scope_enabled){
+        uint32_t now=HAL_GetTick();
+        if(now-scope_lease>=12000U)scope_enabled=0;
+        else if(!count && !stop_pending && now-scope_last>=50U){
+            scope_last=now;
+            Balance_ScopeFrame((uint8_t*)tx[first],now);
+            tx_len[first]=20;
+            count=1;
+        }
+    }
     return result;
 }
 
@@ -449,6 +535,8 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
     }
 
     __HAL_UART_CLEAR_OREFLAG(huart);
+    used = 0;
+    if (stick_pending && latest.on) stick_pending = 0;
     rx_line_length = 0U;
     rx_discard_line = 0U;
     if (HC05_StartReceive() != HAL_OK)

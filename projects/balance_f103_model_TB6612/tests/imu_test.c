@@ -34,9 +34,14 @@ void HAL_Delay(uint32_t ms) { now+=ms; }
 float Encoder_GetRpmLeft(void) { return wheel; }
 float Encoder_GetRpmRight(void) { return wheel + right_offset; }
 static int left_pwm;
+static int remote_test;
 void Motor_SetBoth(int16_t l,int16_t r) {
     left_pwm=l;
     pwm=r;
+    if (remote_test) {
+        assert(l>=-1000 && l<=1000 && r>=-1000 && r<=1000);
+        return;
+    }
     if (!r) assert(!l);
     if (l!=r) assert(l*r>0 && fabsf((float)l)<=TRIAL_START_CAP_PWM &&
                      fabsf((float)r)<=TRIAL_START_CAP_PWM);
@@ -303,4 +308,5 @@ int main(void)
     ticks(1);
     assert(Balance_GetState()==BAL_STATE_FALLEN);
     puts("IMU and control checks passed");
+    return 0;
 }
