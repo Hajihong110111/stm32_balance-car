@@ -52,7 +52,7 @@
 | [主循环](projects/balance_f103_model_TB6612/Core/Src/main.c) · [配置](projects/balance_f103_model_TB6612/Config/config.h) | 外设初始化、任务调度和控制周期 |
 | [姿态解算](projects/balance_f103_model_TB6612/Control/attitude.c) · [PID](projects/balance_f103_model_TB6612/Control/pid.c) · [平衡控制](projects/balance_f103_model_TB6612/Control/balance.c) | 互补滤波、双环计算、差速输出和状态机 |
 | [外设驱动](projects/balance_f103_model_TB6612/BSP/) · [蓝牙收发](projects/balance_f103_model_TB6612/BSP/hc05.c) · [参数存储](projects/balance_f103_model_TB6612/BSP/flash_store.c) | 传感器采样、串口命令、遥控帧和 Flash 读写 |
-| [Android 遥控端](projects/balance_f103_model_TB6612/remote-android/) | 双摇杆、终端和波形显示 |
+| [平衡车蓝牙遥控](平衡车蓝牙遥控/) | Android 遥控 App 源码与各版本安装包：双摇杆、终端和波形显示 |
 | [主机测试](projects/balance_f103_model_TB6612/tests/) · [调试工具](projects/balance_f103_model_TB6612/tools/) | 回归测试与数据采集 |
 
 ## 实测记录
